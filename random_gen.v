@@ -25,7 +25,12 @@ module RandomNumberGenerator (
   input wire start,
   input wire [31:0] random_value,
   input wire [2:0] loss_streak,
-  output wire [3:0] random_number
+  output reg [1:0] reel1,
+  output reg [1:0] reel2,
+  output reg [1:0] reel3,
+  output reg [1:0] reel4,
+  output reg round_won,
+  output reg outcome_valid
 );
 
   localparam [1:0] CHERRY = 2'b00,
@@ -91,23 +96,26 @@ module RandomNumberGenerator (
       end
   end
 
-  reg [3:0] num;
-
-initial begin
-    num <= 4'd0;
-end
-always @(posedge clk or posedge rst) begin
-    if (rst) begin
-        num <= {2'b00, CHERRY};
-    end else begin
-        if (start) begin
-            num <= {2'b00, random_value[1:0]};
-        end
-    end
-end
-
-
-assign random_number = num;
+  always @(posedge clk or posedge rst) begin
+      if (rst) begin
+          reel1 <= CHERRY;
+          reel2 <= BELL;
+          reel3 <= DIAMOND;
+          reel4 <= SEVEN;
+          round_won <= 1'b0;
+          outcome_valid <= 1'b0;
+      end else begin
+          outcome_valid <= 1'b0;
+          if (start) begin
+              reel1 <= next_reel1;
+              reel2 <= next_reel2;
+              reel3 <= next_reel3;
+              reel4 <= next_reel4;
+              round_won <= win_selected;
+              outcome_valid <= 1'b1;
+          end
+      end
+  end
 
 endmodule
 

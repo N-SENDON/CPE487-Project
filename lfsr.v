@@ -30,16 +30,17 @@ module lfsr #(
         (SEED == 32'd0) ? 32'd1 : SEED;
 
     reg [31:0] lfsr = SAFE_SEED;
-    // LFSR feedback taps for 5-bit LFSR (example: taps at 5 and 3)
     // Feedback taps for 32-bit LFSR
-wire feedback = lfsr[31] ^ lfsr[21]
-              ^ lfsr[1] ^ lfsr[0];
+    wire feedback = lfsr[31] ^ lfsr[21]
+                  ^ lfsr[1] ^ lfsr[0];
 
     always @(posedge clk or posedge reset) begin
         if (reset) begin
-            lfsr <= 5'b00001; // Initialize to a non-zero state
+            lfsr <= SAFE_SEED;
+        end else if (lfsr == 32'd0) begin
+            lfsr <= SAFE_SEED;
         end else begin
-            lfsr <= {lfsr[3:0], feedback}; // Standard LFSR operation
+            lfsr <= {lfsr[30:0], feedback};
         end
     end
 

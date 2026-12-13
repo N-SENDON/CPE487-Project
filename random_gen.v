@@ -33,6 +33,22 @@ module RandomNumberGenerator (
                    DIAMOND = 2'b10,
                    SEVEN = 2'b11;
 
+  reg [6:0] win_probability;
+  wire [6:0] random_percent = random_value % 32'd100;
+  wire win_selected = random_percent < win_probability;
+
+  always @(*) begin
+      case (loss_streak)
+          3'd0: win_probability = 7'd23;
+          3'd1: win_probability = 7'd27;
+          3'd2: win_probability = 7'd31;
+          3'd3: win_probability = 7'd35;
+          3'd4: win_probability = 7'd39;
+          3'd5: win_probability = 7'd43;
+          default: win_probability = 7'd44;
+      endcase
+  end
+
   reg [3:0] num;
 
 initial begin

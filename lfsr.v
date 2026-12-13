@@ -19,13 +19,17 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-module lfsr(
-    output wire [3:0] out,  // Output in the range 0-9
+module lfsr #(
+    parameter [31:0] SEED = 32'hACE12345
+)(
+    output wire [31:0] out,
     input wire clk,
     input wire reset
 );
-    reg [4:0] lfsr = 5'b00001;
-    reg[3:0] temp;
+    localparam [31:0] SAFE_SEED =
+        (SEED == 32'd0) ? 32'd1 : SEED;
+
+    reg [31:0] lfsr = SAFE_SEED;
     // LFSR feedback taps for 5-bit LFSR (example: taps at 5 and 3)
     wire feedback = !(lfsr[4] ^ lfsr[2]);
 

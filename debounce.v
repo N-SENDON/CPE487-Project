@@ -26,10 +26,10 @@ module debounce(
     output debounced
     );
     
-    reg debounce_temp;
-    reg [15:0] counter;
-    reg sync_to_clk0;
-    reg sync_to_clk1;
+    reg debounce_temp = 1'b0;
+    reg [19:0] counter = 20'b0;
+    reg sync_to_clk0 = 1'b0;
+    reg sync_to_clk1 = 1'b0;
     
     always @ (posedge clk) begin
         sync_to_clk0 <= btn;
@@ -45,8 +45,9 @@ module debounce(
         end
         else begin 
             counter <= counter + 1'b1;
-            if (counter == 16'hffff) begin
-                debounce_temp <= ~debounced;
+            if (counter == 20'd999999) begin
+                debounce_temp <= sync_to_clk1;
+                counter <= 20'b0;
             end
         end
     end

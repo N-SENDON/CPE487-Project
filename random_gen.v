@@ -22,6 +22,9 @@
 module RandomNumberGenerator (
   input wire clk,
   input wire rst,
+  input wire start,
+  input wire [31:0] random_value,
+  input wire [2:0] loss_streak,
   output wire [3:0] random_number
 );
 
@@ -34,12 +37,8 @@ always @(posedge clk or posedge rst) begin
     if (rst) begin
         num <= 4'd0; // Initial seed value
     end else begin
-        // Linear Feedback Shift Register (LFSR) with XOR feedback
-        if (num == 4'd9) begin
-            num <= 4'd0;
-        end
-        else begin
-        num <= num + 4'd1;
+        if (start) begin
+            num <= {2'b00, random_value[1:0]};
         end
     end
 end

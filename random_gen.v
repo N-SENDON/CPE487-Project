@@ -28,6 +28,11 @@ module RandomNumberGenerator (
   output wire [3:0] random_number
 );
 
+  localparam [1:0] CHERRY = 2'b00,
+                   BELL = 2'b01,
+                   DIAMOND = 2'b10,
+                   SEVEN = 2'b11;
+
   reg [3:0] num;
 
 initial begin
@@ -35,7 +40,7 @@ initial begin
 end
 always @(posedge clk or posedge rst) begin
     if (rst) begin
-        num <= 4'd0; // Initial seed value
+        num <= {2'b00, CHERRY};
     end else begin
         if (start) begin
             num <= {2'b00, random_value[1:0]};

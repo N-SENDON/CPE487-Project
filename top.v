@@ -27,7 +27,8 @@ module top(
     input btnD, //run
     input [1:0]sw,
     output [6:0] seg,
-    output [3:0] an
+    output [7:0] an,
+    output dp
     );
     
     wire [3:0] num1;
@@ -61,6 +62,11 @@ module top(
     wire btnD_db;
     wire is_broke;
     wire btnR_db;
+    wire sel_db;
+    wire [3:0] an_internal;
+
+    assign an = {4'b1111, an_internal};
+    assign dp = 1'b1;
     
     clk_dv clk_dv(
         .clk(clk),
@@ -76,10 +82,10 @@ module top(
 
     stop stop (.clk_twohz(clk_twohz), .btnS(btnD_db),.is_broke(is_broke), .score(score), .stop1(stop1), .stop2(stop2), .stop3(stop3), .stop4(stop4),.to_score(to_score), .spinning(spinning));
 
-    lfsr lfsr1 (.out(num1), .clk(clk_fast), .reset(btnR));
-    lfsr lfsr2 (.out(num2), .clk(clk_fast), .reset(btnR));
-    lfsr lfsr3 (.out(num3), .clk(clk_fast), .reset(btnR));
-    lfsr lfsr4 (.out(num4), .clk(clk_fast), .reset(btnR));
+    lfsr lfsr1 (.out(num1), .clk(clk_fast), .reset(btnR_db));
+    lfsr lfsr2 (.out(num2), .clk(clk_fast), .reset(btnR_db));
+    lfsr lfsr3 (.out(num3), .clk(clk_fast), .reset(btnR_db));
+    lfsr lfsr4 (.out(num4), .clk(clk_fast), .reset(btnR_db));
 
     display n1( .num(num1), .stop(stop1), .seg(seg1));
     display n2(  .num(num2),.stop(stop2),.seg(seg2));
@@ -91,8 +97,8 @@ module top(
     display s3( .num(score3),.stop(stop_score),.seg(score_seg3));
     display s4( .num(score4),.stop(stop_score),.seg(score_seg4));
         
-    scoring(.num1(seg1), .num2(seg2), .num3(seg3), .num4(seg4), .btnR(btnR_db), .to_score(to_score), .score(score), .is_broke(is_broke));
-    split_nums(.score(score), .score1(score1), .score2(score2), .score3(score3), .score4(score4));
+    scoring u_scoring(.num1(seg1), .num2(seg2), .num3(seg3), .num4(seg4), .btnR(btnR_db), .to_score(to_score), .score(score), .is_broke(is_broke));
+    split_nums u_split_nums(.score(score), .score1(score1), .score2(score2), .score3(score3), .score4(score4));
     
     actual_display test(
        .fast_clk(clk_fast),
@@ -108,7 +114,7 @@ module top(
        .score4(score_seg4),
        .is_spinning(spinning),
        .seg(seg),
-       .an(an)
+        .an(an_internal)
            
        );
     

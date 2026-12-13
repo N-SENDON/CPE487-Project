@@ -31,7 +31,9 @@ module lfsr #(
 
     reg [31:0] lfsr = SAFE_SEED;
     // LFSR feedback taps for 5-bit LFSR (example: taps at 5 and 3)
-    wire feedback = !(lfsr[4] ^ lfsr[2]);
+    // Feedback taps for 32-bit LFSR
+wire feedback = lfsr[31] ^ lfsr[21]
+              ^ lfsr[1] ^ lfsr[0];
 
     always @(posedge clk or posedge reset) begin
         if (reset) begin

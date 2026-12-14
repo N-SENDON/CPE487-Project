@@ -50,7 +50,23 @@ module stop #(
     reg outcome_ready;
     reg won;
 
-    wire valid_spin = btnS && !is_broke &&
+    // Require a fresh press, including after reset.
+    reg btn_prev;
+    reg button_armed;
+
+    always @(posedge clk) begin
+        if (reset) begin
+            btn_prev <= 1'b0;
+            button_armed <= 1'b0;
+        end else begin
+            btn_prev <= btnS;
+            if (!btnS)
+                button_armed <= 1'b1;
+        end
+    end
+
+    wire spin_pressed = button_armed && btnS && !btn_prev;
+    wire valid_spin = spin_pressed && !is_broke &&
                       (wager != 0) && (score >= wager);
 
     assign start_round = !reset && valid_spin &&

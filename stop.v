@@ -20,93 +20,79 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module stop(
-input clk_twohz,
-input btnS,
-input is_broke,
-input [13:0] score,
-output stop1,
-output stop2,
-output stop3,
-output stop4,
-output to_score,
-output spinning
+module stop #(
+    parameter CLK_FREQ = 100_000_000
+)(
+    input wire clk,
+    input wire reset,
+    input wire btnS,
+    input wire is_broke,
+    input wire [13:0] score,
+    input wire [13:0] wager,
+    input wire round_won,
+    input wire outcome_valid,
+    output reg stop1,
+    output reg stop2,
+    output reg stop3,
+    output reg stop4,
+    output wire to_score,
+    output wire spinning,
+    output wire start_round,
+    output reg [2:0] loss_streak
 );
-reg is_spinning = 1'b0;
-reg to_score_temp = 1'b0;
 
-reg temp1 =  1'b0;
-reg temp2=  1'b0;
-reg temp3=  1'b0;
-reg temp4=  1'b0;
+    localparam IDLE = 2'd0,
+               SPINNING = 2'd1,
+               EVALUATE = 2'd2,
+               RESULT = 2'd3;
 
-reg[3:0] counter1 = 3'd0;
-reg[3:0] counter2= 3'd0;
-reg[3:0] counter3= 3'd0;
-reg[3:0] counter4= 3'd0;
+    reg [1:0] state;
+    reg outcome_ready;
+    reg won;
 
-always @(posedge clk_twohz or posedge btnS) begin
-    if (btnS) begin
-        if (!is_spinning && score >= 13'b1010) begin
-            temp1 <= 3'b0;
-            temp2 <= 3'b0;
-            temp3 <= 3'b0;
-            temp4 <= 3'b0;
-            is_spinning <= 1'b1;
-        end
-    end
-    else begin
-        if ( !temp1) begin
-            $display("temp1 %b counter1 %d", temp1, counter1);
-            if (counter1 == 3'd1 ) begin
-                temp1 <= 1'd1;
-                counter1 <= 0;
-            end 
-            else begin
-                counter1 <= counter1 + 3'd1;
-            end
-        end
-        if (!temp2) begin
-            if (counter2 == 3'd2) begin
-                temp2 <= 1'd1;
-                counter2 <= 0;
-             end
-             else begin
-                 counter2 <= counter2 + 3'd1;
-             end
-        end
-        if (!temp3) begin    
-            if (counter3 == 3'd3 && !temp3) begin
-                temp3 <= 1'd1;
-                counter3 <= 0;
-            end
-            else begin
-                 counter3 <= counter3 + 3'd1;
-             end
-        end
-        if (!temp4) begin
-            if (counter4 == 3'd4 && !temp4) begin
-                temp4 <= 1'd1;
-                counter4 <= 0;
-            end
-            else begin
-                 counter4 <= counter4 + 3'd1;
-            end
-        end
-        if (!temp1 || !temp2 || !temp3 || !temp4) begin
-            is_spinning <= 1'b1; //0 is numbers r still bein generated
-            to_score_temp <= 1'b0;
+    wire valid_spin = btnS && !is_broke &&
+                      (wager != 0) && (score >= wager);
+
+    assign start_round = !reset && valid_spin &&
+                         ((state == IDLE) || (state == RESULT));
+    assign to_score = !reset && (state == EVALUATE);
+    assign spinning = !reset && (state == SPINNING);
+
+    always @(posedge clk) begin
+        if (reset) begin
+            state <= IDLE;
+            outcome_ready <= 1'b0;
+            won <= 1'b0;
+            loss_streak <= 3'd0;
+            {stop4, stop3, stop2, stop1} <= 4'b1111;
         end else begin
-            is_spinning <= 1'b0;
-            to_score_temp <= 1'b1;
+            case (state)
+                IDLE, RESULT: begin
+                    if (start_round) begin
+                        state <= SPINNING;
+                        outcome_ready <= 1'b0;
+                        {stop4, stop3, stop2, stop1} <= 4'b0000;
+                    end
+                end
+
+                SPINNING: begin
+                    if (outcome_valid) begin
+                        outcome_ready <= 1'b1;
+                        won <= round_won;
+                    end
+                    if (outcome_ready) begin
+                        {stop4, stop3, stop2, stop1} <= 4'b1111;
+                        state <= EVALUATE;
+                    end
+                end
+
+                EVALUATE: begin
+                    state <= RESULT;
+                end
+
+                default: state <= IDLE;
+            endcase
         end
     end
-end
 
-assign stop1 = temp1;
-assign stop2 = temp2;
-assign stop3 = temp3;
-assign stop4 = temp4;
-assign to_score =  to_score_temp;
-assign spinning  = is_spinning;
 endmodule

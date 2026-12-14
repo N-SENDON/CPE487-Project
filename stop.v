@@ -46,6 +46,12 @@ module stop #(
                EVALUATE = 2'd2,
                RESULT = 2'd3;
 
+    localparam [31:0] STOP_TIME_1 = CLK_FREQ + CLK_FREQ/2,
+                      STOP_TIME_2 = CLK_FREQ * 2,
+                      STOP_TIME_3 = CLK_FREQ * 2 + CLK_FREQ/2,
+                      STOP_TIME_4 = CLK_FREQ * 3;
+
+    reg [31:0] spin_counter;
     reg [1:0] state;
     reg outcome_ready;
     reg won;
@@ -77,6 +83,7 @@ module stop #(
     always @(posedge clk) begin
         if (reset) begin
             state <= IDLE;
+            spin_counter <= 32'd0;
             outcome_ready <= 1'b0;
             won <= 1'b0;
             loss_streak <= 3'd0;
@@ -86,6 +93,7 @@ module stop #(
                 IDLE, RESULT: begin
                     if (start_round) begin
                         state <= SPINNING;
+                        spin_counter <= 32'd0;
                         outcome_ready <= 1'b0;
                         {stop4, stop3, stop2, stop1} <= 4'b0000;
                     end
@@ -97,8 +105,17 @@ module stop #(
                         won <= round_won;
                     end
                     if (outcome_ready) begin
-                        {stop4, stop3, stop2, stop1} <= 4'b1111;
-                        state <= EVALUATE;
+                        spin_counter <= spin_counter + 32'd1;
+                        if (spin_counter == STOP_TIME_1 - 1)
+                            stop1 <= 1'b1;
+                        if (spin_counter == STOP_TIME_2 - 1)
+                            stop2 <= 1'b1;
+                        if (spin_counter == STOP_TIME_3 - 1)
+                            stop3 <= 1'b1;
+                        if (spin_counter == STOP_TIME_4 - 1) begin
+                            stop4 <= 1'b1;
+                            state <= EVALUATE;
+                        end
                     end
                 end
 

@@ -120,6 +120,11 @@ module stop #(
                 end
 
                 EVALUATE: begin
+                    // Update the loss streak once per completed round.
+                    if (won)
+                        loss_streak <= 3'd0;
+                    else if (loss_streak < 3'd6)
+                        loss_streak <= loss_streak + 3'd1;
                     state <= RESULT;
                 end
 

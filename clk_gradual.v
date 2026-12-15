@@ -21,52 +21,27 @@
 
 
 
-module clk_gradual(
-    input clk,
-    input clk_twohz, //for counter
-    input is_spinning,
-    output stop1,
-    output  stop2,
-    output  stop3,
-    output stop4
+module clk_gradual #(
+    parameter ANIMATION_HZ = 100
+)(
+    input wire clk,
+    input wire reset,
+    input wire tick_animation,
+    input wire is_spinning,
+    input wire stop1,
+    input wire stop2,
+    input wire stop3,
+    input wire stop4,
+    output wire update1,
+    output wire update2,
+    output wire update3,
+    output wire update4
 );
 
-reg[7:0] counter = 0;
-
-reg temp1 = 1'b0;
-reg temp2 = 1'b0;
-reg temp3 = 1'b0;
-reg temp4 = 1'b0;
-
-always @(posedge clk_twohz) begin
-    //left most stops after 1 s
-    //each one stops half a second after 
-    //slow down clk each 
-    if (counter == 8'd2) begin
-        temp1 <= 1'b1;
-    end
-    if (counter == 8'd3) begin
-        temp2 <= 1'b1;
-    end
-    if (counter == 8'd4) begin
-        temp3 <= 1'b1;
-    end
-    if (counter == 8'd5) begin
-        temp4 <= 1'b1;
-    end
-    else begin
-        counter <= counter + 8'b1;
-    end
-end
-
-//add something so when we start a new spin we reset counter
-
-
-assign stop1 = temp1;
-assign stop2 = temp2;
-assign stop3 = temp3;
-assign stop4 = temp4;
-
-
+    // The game controller owns the stop signals.
+    assign update1 = !reset && is_spinning && !stop1 && tick_animation;
+    assign update2 = !reset && is_spinning && !stop2 && tick_animation;
+    assign update3 = !reset && is_spinning && !stop3 && tick_animation;
+    assign update4 = !reset && is_spinning && !stop4 && tick_animation;
 
 endmodule

@@ -25,81 +25,79 @@ module clk_dv #(
     parameter DISPLAY_HZ = 200,
     parameter BLINK_HZ = 4
 )(
-    input clk,
-    output clk_onehz,
-    output  clk_twohz,
-    output  clk_fast,
-    output clk_blink
+    input wire clk,
+    output reg clk_onehz = 0,
+    output reg clk_twohz = 0,
+    output reg clk_fast = 0,
+    output reg clk_blink = 0,
+    input wire reset
 );
 
-reg temp_one = 0;
-reg temp_two = 0;
-reg temp_fast=0;
-reg temp_blink = 0;
+    // Frequencies must be positive and divide CLK_FREQ exactly
+    // (including the factor of two for square-wave outputs).
+    localparam ONEHZ_COUNT = CLK_FREQ / 2;
+    localparam TWOHZ_COUNT = CLK_FREQ / 4;
+    localparam FAST_COUNT = CLK_FREQ / (2 * DISPLAY_HZ);
+    localparam BLINK_COUNT = CLK_FREQ / (2 * BLINK_HZ);
 
-reg [31:0] counter_one = 0;
-reg [31:0] counter_two = 0;
-reg [31:0] counter_fast = 0;
-reg [31:0] counter_blink = 0;
-// Half-period counts for the legacy divided clocks.
-localparam ONEHZ_COUNT = CLK_FREQ / 2;
-localparam TWOHZ_COUNT = CLK_FREQ / 4;
-localparam FAST_COUNT = CLK_FREQ / (2 * DISPLAY_HZ);
-localparam BLINK_COUNT = CLK_FREQ / (2 * BLINK_HZ);
+    localparam ONEHZ_WIDTH = (ONEHZ_COUNT > 1) ? $clog2(ONEHZ_COUNT) : 1;
+    reg [ONEHZ_WIDTH-1:0] counter_one = 0;
 
-//one hz period  50 000 000
-always @(posedge clk) begin
-    if (counter_one == ONEHZ_COUNT) begin
-        temp_one <= ~temp_one;
-        counter_one <= 32'b0;
-    end 
-    else begin
-        counter_one <= counter_one + 32'b1;
+    always @(posedge clk) begin
+        if (reset) begin
+            counter_one <= 0;
+            clk_onehz <= 1'b0;
+        end else if (counter_one == ONEHZ_COUNT - 1) begin
+            counter_one <= 0;
+            clk_onehz <= ~clk_onehz;
+        end else begin
+            counter_one <= counter_one + 1'b1;
+        end
     end
 
-end
+    localparam TWOHZ_WIDTH = (TWOHZ_COUNT > 1) ? $clog2(TWOHZ_COUNT) : 1;
+    reg [TWOHZ_WIDTH-1:0] counter_two = 0;
 
-//two hz period 25 000 000 ns
-always @(posedge clk) begin
-    // divide 100 mil to get 1Hz
-    if (counter_two == TWOHZ_COUNT) begin
-        temp_two <= ~temp_two;
-        counter_two <= 32'b0;
-    end
-    else begin
-       counter_two <= counter_two + 32'b1;
-    end
-
-end
-
-always @(posedge clk) begin
-    // divide 100 mil to get 1Hz
-    if (counter_fast == FAST_COUNT) begin
-        temp_fast <= ~temp_fast;
-        counter_fast <= 32'b0;
-    end
-    else begin
-       counter_fast <= counter_fast + 32'b1;
+    always @(posedge clk) begin
+        if (reset) begin
+            counter_two <= 0;
+            clk_twohz <= 1'b0;
+        end else if (counter_two == TWOHZ_COUNT - 1) begin
+            counter_two <= 0;
+            clk_twohz <= ~clk_twohz;
+        end else begin
+            counter_two <= counter_two + 1'b1;
+        end
     end
 
-end
+    localparam FAST_WIDTH = (FAST_COUNT > 1) ? $clog2(FAST_COUNT) : 1;
+    reg [FAST_WIDTH-1:0] counter_fast = 0;
 
-always @(posedge clk) begin
-    // 4hz
-    if (counter_blink == BLINK_COUNT) begin
-        temp_blink <= ~temp_blink;
-        counter_blink <= 32'b0;
+    always @(posedge clk) begin
+        if (reset) begin
+            counter_fast <= 0;
+            clk_fast <= 1'b0;
+        end else if (counter_fast == FAST_COUNT - 1) begin
+            counter_fast <= 0;
+            clk_fast <= ~clk_fast;
+        end else begin
+            counter_fast <= counter_fast + 1'b1;
+        end
     end
-    else begin
-       counter_blink <= counter_blink + 32'b1;
+
+    localparam BLINK_WIDTH = (BLINK_COUNT > 1) ? $clog2(BLINK_COUNT) : 1;
+    reg [BLINK_WIDTH-1:0] counter_blink = 0;
+
+    always @(posedge clk) begin
+        if (reset) begin
+            counter_blink <= 0;
+            clk_blink <= 1'b0;
+        end else if (counter_blink == BLINK_COUNT - 1) begin
+            counter_blink <= 0;
+            clk_blink <= ~clk_blink;
+        end else begin
+            counter_blink <= counter_blink + 1'b1;
+        end
     end
-
-end
-
-assign clk_onehz = temp_one;
-assign clk_twohz = temp_two;
-assign clk_fast = temp_fast;
-assign clk_blink = temp_blink;
 
 endmodule
-

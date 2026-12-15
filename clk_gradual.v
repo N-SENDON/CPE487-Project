@@ -79,10 +79,67 @@ module clk_gradual #(
         end
     endfunction
 
-    // The game controller owns the stop signals.
-    assign update1 = !reset && is_spinning && !stop1 && tick_animation;
-    assign update2 = !reset && is_spinning && !stop2 && tick_animation;
-    assign update3 = !reset && is_spinning && !stop3 && tick_animation;
-    assign update4 = !reset && is_spinning && !stop4 && tick_animation;
+    localparam ELAPSED_WIDTH = $clog2(STOP_TIME_4 + 1);
+    localparam DELAY_WIDTH = $clog2(VERY_SLOW_DELAY + 1);
+    reg [ELAPSED_WIDTH-1:0] elapsed_ticks;
+    reg [DELAY_WIDTH-1:0] counter1, counter2, counter3, counter4;
+    reg [3:0] updates;
+
+    wire [DELAY_WIDTH-1:0] delay1 = reel_delay(elapsed_ticks, STOP_TIME_1);
+    wire [DELAY_WIDTH-1:0] delay2 = reel_delay(elapsed_ticks, STOP_TIME_2);
+    wire [DELAY_WIDTH-1:0] delay3 = reel_delay(elapsed_ticks, STOP_TIME_3);
+    wire [DELAY_WIDTH-1:0] delay4 = reel_delay(elapsed_ticks, STOP_TIME_4);
+
+    always @(posedge clk) begin
+        updates <= 4'b0000;
+        if (reset || !is_spinning) begin
+            elapsed_ticks <= 0;
+            counter1 <= 0;
+            counter2 <= 0;
+            counter3 <= 0;
+            counter4 <= 0;
+        end else if (tick_animation) begin
+            if (elapsed_ticks < STOP_TIME_4)
+                elapsed_ticks <= elapsed_ticks + 1'b1;
+
+            if (stop1) begin
+                counter1 <= 0;
+            end else if (counter1 >= delay1 - 1'b1) begin
+                counter1 <= 0;
+                updates[0] <= 1'b1;
+            end else begin
+                counter1 <= counter1 + 1'b1;
+            end
+
+            if (stop2) begin
+                counter2 <= 0;
+            end else if (counter2 >= delay2 - 1'b1) begin
+                counter2 <= 0;
+                updates[1] <= 1'b1;
+            end else begin
+                counter2 <= counter2 + 1'b1;
+            end
+
+            if (stop3) begin
+                counter3 <= 0;
+            end else if (counter3 >= delay3 - 1'b1) begin
+                counter3 <= 0;
+                updates[2] <= 1'b1;
+            end else begin
+                counter3 <= counter3 + 1'b1;
+            end
+
+            if (stop4) begin
+                counter4 <= 0;
+            end else if (counter4 >= delay4 - 1'b1) begin
+                counter4 <= 0;
+                updates[3] <= 1'b1;
+            end else begin
+                counter4 <= counter4 + 1'b1;
+            end
+        end
+    end
+
+    assign {update4, update3, update2, update1} = updates;
 
 endmodule

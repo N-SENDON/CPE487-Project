@@ -20,7 +20,11 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module clk_dv(
+module clk_dv #(
+    parameter CLK_FREQ = 100_000_000,
+    parameter DISPLAY_HZ = 200,
+    parameter BLINK_HZ = 4
+)(
     input clk,
     output clk_onehz,
     output  clk_twohz,
@@ -37,11 +41,15 @@ reg [31:0] counter_one = 0;
 reg [31:0] counter_two = 0;
 reg [31:0] counter_fast = 0;
 reg [31:0] counter_blink = 0;
-//100Mhz base
+// Half-period counts for the legacy divided clocks.
+localparam ONEHZ_COUNT = CLK_FREQ / 2;
+localparam TWOHZ_COUNT = CLK_FREQ / 4;
+localparam FAST_COUNT = CLK_FREQ / (2 * DISPLAY_HZ);
+localparam BLINK_COUNT = CLK_FREQ / (2 * BLINK_HZ);
 
 //one hz period  50 000 000
 always @(posedge clk) begin
-    if (counter_one == 32'd50000000) begin
+    if (counter_one == ONEHZ_COUNT) begin
         temp_one <= ~temp_one;
         counter_one <= 32'b0;
     end 
@@ -54,7 +62,7 @@ end
 //two hz period 25 000 000 ns
 always @(posedge clk) begin
     // divide 100 mil to get 1Hz
-    if (counter_two == 32'd25000000) begin
+    if (counter_two == TWOHZ_COUNT) begin
         temp_two <= ~temp_two;
         counter_two <= 32'b0;
     end
@@ -66,7 +74,7 @@ end
 
 always @(posedge clk) begin
     // divide 100 mil to get 1Hz
-    if (counter_fast == 32'd250000) begin
+    if (counter_fast == FAST_COUNT) begin
         temp_fast <= ~temp_fast;
         counter_fast <= 32'b0;
     end
@@ -78,7 +86,7 @@ end
 
 always @(posedge clk) begin
     // 4hz
-    if (counter_blink == 32'd12500000) begin
+    if (counter_blink == BLINK_COUNT) begin
         temp_blink <= ~temp_blink;
         counter_blink <= 32'b0;
     end

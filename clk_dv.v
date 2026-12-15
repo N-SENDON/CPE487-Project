@@ -30,7 +30,10 @@ module clk_dv #(
     output reg clk_twohz = 0,
     output reg clk_fast = 0,
     output reg clk_blink = 0,
-    input wire reset
+    input wire reset,
+    output reg tick_onehz = 0,
+    output reg tick_twohz = 0,
+    output reg tick_display = 0
 );
 
     // Frequencies must be positive and divide CLK_FREQ exactly
@@ -44,12 +47,15 @@ module clk_dv #(
     reg [ONEHZ_WIDTH-1:0] counter_one = 0;
 
     always @(posedge clk) begin
+        tick_onehz <= 1'b0;
         if (reset) begin
             counter_one <= 0;
             clk_onehz <= 1'b0;
         end else if (counter_one == ONEHZ_COUNT - 1) begin
             counter_one <= 0;
             clk_onehz <= ~clk_onehz;
+            // Pulse once per full divided-clock period.
+            tick_onehz <= !clk_onehz;
         end else begin
             counter_one <= counter_one + 1'b1;
         end
@@ -59,12 +65,15 @@ module clk_dv #(
     reg [TWOHZ_WIDTH-1:0] counter_two = 0;
 
     always @(posedge clk) begin
+        tick_twohz <= 1'b0;
         if (reset) begin
             counter_two <= 0;
             clk_twohz <= 1'b0;
         end else if (counter_two == TWOHZ_COUNT - 1) begin
             counter_two <= 0;
             clk_twohz <= ~clk_twohz;
+            // Pulse once per full divided-clock period.
+            tick_twohz <= !clk_twohz;
         end else begin
             counter_two <= counter_two + 1'b1;
         end
@@ -74,12 +83,15 @@ module clk_dv #(
     reg [FAST_WIDTH-1:0] counter_fast = 0;
 
     always @(posedge clk) begin
+        tick_display <= 1'b0;
         if (reset) begin
             counter_fast <= 0;
             clk_fast <= 1'b0;
         end else if (counter_fast == FAST_COUNT - 1) begin
             counter_fast <= 0;
             clk_fast <= ~clk_fast;
+            // Pulse once per full divided-clock period.
+            tick_display <= !clk_fast;
         end else begin
             counter_fast <= counter_fast + 1'b1;
         end

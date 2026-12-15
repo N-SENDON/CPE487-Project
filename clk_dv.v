@@ -23,7 +23,8 @@
 module clk_dv #(
     parameter CLK_FREQ = 100_000_000,
     parameter DISPLAY_HZ = 200,
-    parameter BLINK_HZ = 4
+    parameter BLINK_HZ = 4,
+    parameter ANIMATION_HZ = 100
 )(
     input wire clk,
     output reg clk_onehz = 0,
@@ -33,7 +34,8 @@ module clk_dv #(
     input wire reset,
     output reg tick_onehz = 0,
     output reg tick_twohz = 0,
-    output reg tick_display = 0
+    output reg tick_display = 0,
+    output reg tick_animation = 0
 );
 
     // Frequencies must be positive and divide CLK_FREQ exactly
@@ -109,6 +111,24 @@ module clk_dv #(
             clk_blink <= ~clk_blink;
         end else begin
             counter_blink <= counter_blink + 1'b1;
+        end
+    end
+
+    // Base timing enable for gradual reel animation.
+    localparam ANIMATION_COUNT = CLK_FREQ / ANIMATION_HZ;
+    localparam ANIMATION_WIDTH = (ANIMATION_COUNT > 1) ?
+                                 $clog2(ANIMATION_COUNT) : 1;
+    reg [ANIMATION_WIDTH-1:0] counter_animation = 0;
+
+    always @(posedge clk) begin
+        tick_animation <= 1'b0;
+        if (reset) begin
+            counter_animation <= 0;
+        end else if (counter_animation == ANIMATION_COUNT - 1) begin
+            counter_animation <= 0;
+            tick_animation <= 1'b1;
+        end else begin
+            counter_animation <= counter_animation + 1'b1;
         end
     end
 

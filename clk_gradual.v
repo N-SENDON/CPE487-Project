@@ -140,6 +140,10 @@ module clk_gradual #(
         end
     end
 
-    assign {update4, update3, update2, update1} = updates;
+    // Stop flags take priority even if a reel update coincides with a stop.
+    assign update1 = !reset && is_spinning && !stop1 && updates[0];
+    assign update2 = !reset && is_spinning && !stop2 && updates[1];
+    assign update3 = !reset && is_spinning && !stop3 && updates[2];
+    assign update4 = !reset && is_spinning && !stop4 && updates[3];
 
 endmodule

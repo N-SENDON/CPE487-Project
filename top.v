@@ -1,122 +1,140 @@
 `timescale 1ns / 1ps
-//////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
-// 
-// Create Date: 11/29/2023 01:29:38 PM
-// Design Name: 
-// Module Name: top
-// Project Name: 
-// Target Devices: 
-// Tool Versions: 
-// Description: 
-// 
-// Dependencies: 
-// 
-// Revision:
-// Revision 0.01 - File Created
-// Additional Comments:
-// 
-//////////////////////////////////////////////////////////////////////////////////
-
-
 
 module top(
-    input clk, 
-    input btnR, //rst
-    input btnD, //run
-    input [1:0]sw,
+    input clk,
+    input btnR,
+    input btnD,
+    input [1:0] sw,
     output [6:0] seg,
     output [7:0] an,
-    output dp
-    );
-    
-    wire [3:0] num1;
-    wire[3:0] num2;
-    wire [3:0] num3;
-    wire[3:0] num4;
-    wire [3:0] score1;
-    wire[3:0] score2;
-    wire [3:0] score3;
-    wire[3:0] score4;
-    wire clk_onehz;
-    wire clk_twohz;
-    wire clk_fast;
-    wire clk_blink;
-    wire [6:0] seg1;
-    wire [6:0] seg2;
-    wire [6:0] seg3;
-    wire [6:0] seg4;
-    wire [6:0] score_seg1;
-    wire [6:0] score_seg2;
-    wire [6:0] score_seg3;
-    wire [6:0] score_seg4;
-    wire stop1;
-    wire stop2;
-    wire stop3;
-    wire stop4;
-    wire stop_score = 1'b0;
+    output dp,
+    output [3:0] vgaRed,
+    output [3:0] vgaGreen,
+    output [3:0] vgaBlue,
+    output hsync,
+    output vsync
+);
+
+    wire reset;
+    wire spin;
+    wire [31:0] random_value;
+    wire [1:0] reel1, reel2, reel3, reel4;
     wire [13:0] score;
+    wire [13:0] payout;
+    wire [6:0] wager;
+    wire [2:0] loss_streak;
+
+    wire stop1, stop2, stop3, stop4;
+    wire start_round;
     wire to_score;
     wire spinning;
-    wire btnD_db;
-    wire is_broke;
-    wire btnR_db;
-    wire sel_db;
-    wire [3:0] an_internal;
+    wire round_won;
+    wire outcome_valid;
+    wire scoring_broke;
 
-    assign an = {4'b1111, an_internal};
-    assign dp = 1'b1;
-    
-    clk_dv clk_dv(
+    // Button debouncing
+    debounce reset_db (
         .clk(clk),
-        .clk_onehz(clk_onehz),
-        .clk_twohz(clk_twohz),
-        .clk_fast(clk_fast),
-        .clk_blink(clk_blink)
+        .btn(btnR),
+        .debounced(reset)
     );
-    debounce set_debouncce(.clk(clk), .btn(btnD), .debounced(btnD_db));
-    debounce sel_debounce(.clk(clk), .btn(sw[0]), .debounced(sel_db));
-    debounce rst_debounce(.clk(clk), .btn(btnR), .debounced(btnR_db));
 
+    debounce spin_db (
+        .clk(clk),
+        .btn(btnD),
+        .debounced(spin)
+    );
 
-    stop stop (.clk_twohz(clk_twohz), .btnS(btnD_db),.is_broke(is_broke), .score(score), .stop1(stop1), .stop2(stop2), .stop3(stop3), .stop4(stop4),.to_score(to_score), .spinning(spinning));
+    // 32-bit pseudorandom generator
+    lfsr u_lfsr (
+        .clk(clk),
+        .reset(reset),
+        .out(random_value)
+    );
 
-    lfsr lfsr1 (.out(num1), .clk(clk_fast), .reset(btnR_db));
-    lfsr lfsr2 (.out(num2), .clk(clk_fast), .reset(btnR_db));
-    lfsr lfsr3 (.out(num3), .clk(clk_fast), .reset(btnR_db));
-    lfsr lfsr4 (.out(num4), .clk(clk_fast), .reset(btnR_db));
+    // Generate the result of each round
+    RandomNumberGenerator u_random (
+        .clk(clk),
+        .rst(reset),
+        .start(start_round),
+        .random_value(random_value),
+        .loss_streak(loss_streak),
+        .reel1(reel1),
+        .reel2(reel2),
+        .reel3(reel3),
+        .reel4(reel4),
+        .round_won(round_won),
+        .outcome_valid(outcome_valid)
+    );
 
-    display n1( .num(num1), .stop(stop1), .seg(seg1));
-    display n2(  .num(num2),.stop(stop2),.seg(seg2));
-    display n3( .num(num3),.stop(stop3),.seg(seg3));
-    display n4( .num(num4),.stop(stop4),.seg(seg4));
+    // Game controller and finite state machine
+    stop u_controller (
+        .clk(clk),
+        .reset(reset),
+        .btnS(spin),
+        .is_broke(score < {7'b0, wager}),
+        .score(score),
+        .wager({7'b0, wager}),
+        .round_won(round_won),
+        .outcome_valid(outcome_valid),
+        .stop1(stop1),
+        .stop2(stop2),
+        .stop3(stop3),
+        .stop4(stop4),
+        .to_score(to_score),
+        .spinning(spinning),
+        .start_round(start_round),
+        .loss_streak(loss_streak)
+    );
+
+    // Credit management and scoring
+    scoring u_scoring (
+        .clk(clk),
+        .rst(reset),
+        .spin(start_round),
+        .to_score(to_score),
+        .wager_sel(sw),
+        .num1({2'b00, reel1}),
+        .num2({2'b00, reel2}),
+        .num3({2'b00, reel3}),
+        .num4({2'b00, reel4}),
+        .score(score),
+        .payout(payout),
+        .wager(wager),
+        .is_broke(scoring_broke)
+    );
+
+    // Eight-digit seven-segment display
+    seven_seg u_display (
+        .clk(clk),
+        .rst(reset),
+        .credits(score),
+        .wager(wager),
+        .seg(seg),
+        .an(an),
+        .dp(dp)
+    );
     
-    display s1( .num(score1), .stop(stop_score), .seg(score_seg1));
-    display s2(  .num(score2),.stop(stop_score),.seg(score_seg2));
-    display s3( .num(score3),.stop(stop_score),.seg(score_seg3));
-    display s4( .num(score4),.stop(stop_score),.seg(score_seg4));
-        
-    scoring u_scoring(.num1(seg1), .num2(seg2), .num3(seg3), .num4(seg4), .btnR(btnR_db), .to_score(to_score), .score(score), .is_broke(is_broke));
-    split_nums u_split_nums(.score(score), .score1(score1), .score2(score2), .score3(score3), .score4(score4));
+    // VGA display controller
+    vga_display u_vga (
+        .clk(clk),
+        .rst(reset),
     
-    actual_display test(
-       .fast_clk(clk_fast),
-       .clk_blink(clk_blink),
-       .sel(sel_db),
-       .seg1(seg1),
-       .seg2(seg2),
-       .seg3(seg3),
-       .seg4(seg4),
-       .score1(score_seg1),
-       .score2(score_seg2),
-       .score3(score_seg3), 
-       .score4(score_seg4),
-       .is_spinning(spinning),
-       .seg(seg),
-        .an(an_internal)
-           
-       );
+        .num1({2'b00, reel1}),
+        .num2({2'b00, reel2}),
+        .num3({2'b00, reel3}),
+        .num4({2'b00, reel4}),
     
-
+        .spinning(spinning),
+        .stop1(stop1),
+        .stop2(stop2),
+        .stop3(stop3),
+        .stop4(stop4),
+    
+        .hsync(hsync),
+        .vsync(vsync),
+        .vgaRed(vgaRed),
+        .vgaGreen(vgaGreen),
+        .vgaBlue(vgaBlue)
+    );
 endmodule
